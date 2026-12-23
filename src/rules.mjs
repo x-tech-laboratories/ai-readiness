@@ -28,7 +28,15 @@ const TEST_FILES = [
 	/Tests?\.(cs|java|kt|swift)$/,
 ];
 const NOT_CODE = /(^|\/)\.|\.(md|mdx|txt|json|ya?ml)$/i;
-const TEST_COMMAND = /run:.*\b(test|tests|pytest|jest|vitest|nextest|ctest|tox|nox|rspec|phpunit|check)\b|uses:.*test/i;
+const TEST_WORD = /\b(test|tests|pytest|jest|vitest|nextest|ctest|tox|nox|rspec|phpunit|check)\b/i;
+
+/** Whether a line of a workflow runs a test command after its first run:, or names a test action after its first uses:; searched from there, so repeats cannot backtrack. */
+const runsTests = (text) =>
+	text.split(/[\n\r\u2028\u2029]/).some((line) => {
+		const run = line.search(/run:/i);
+		const uses = line.search(/uses:/i);
+		return (run >= 0 && TEST_WORD.test(line.slice(run + 4))) || (uses >= 0 && /test/i.test(line.slice(uses + 5)));
+	});
 const OTHER_CI = [/^\.circleci\//, /^\.buildkite\//, /^\.gitlab-ci\.yml$/, /^\.travis\.yml$/, /^\.cirrus\.yml$/, /^\.woodpecker/];
 
 const REVIEW_FILES = [
@@ -82,7 +90,7 @@ export const testFile = (paths) =>
  */
 export function ciConfig(paths, workflows) {
 	const onPr = workflows.filter(([, text]) => /pull_request/.test(text));
-	return onPr.find(([p]) => /test/i.test(p))?.[0] ?? onPr.find(([, text]) => TEST_COMMAND.test(text))?.[0] ?? first(paths, OTHER_CI);
+	return onPr.find(([p]) => /test/i.test(p))?.[0] ?? onPr.find(([, text]) => runsTests(text))?.[0] ?? first(paths, OTHER_CI);
 }
 
 /** An AI reviewer's config file or a workflow that runs an AI review, if any. */

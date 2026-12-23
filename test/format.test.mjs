@@ -39,3 +39,9 @@ test('markdown output escapes pipes in evidence', () => {
 	r.checks.policy.evidence = 'a|b';
 	assert.match(formatMarkdown(r), /`a\\\|b`/);
 });
+
+test('markdown output keeps backticks and line breaks in evidence inside its code span', () => {
+	const r = structuredClone(result);
+	r.checks.policy.evidence = 'x` [l](https://example.com) ``y\nz';
+	assert.match(formatMarkdown(r), /\| ``` x` \[l\]\(https:\/\/example\.com\) ``y z ``` \|/);
+});

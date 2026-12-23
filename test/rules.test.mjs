@@ -136,3 +136,18 @@ test('review: a ruleset requiring Copilot review counts', () => {
 	assert.equal(rules.reviewRule([{ type: 'copilot_code_review' }]), 'ruleset requires Copilot code review');
 	assert.equal(rules.reviewRule([{ type: 'pull_request' }]), undefined);
 });
+
+test('ci: finds a test command or test action on a line after run: or uses:', () => {
+	const runs = (text) => rules.ciConfig([], [['.github/workflows/ci.yml', `on: pull_request\n${text}`]]);
+	assert.equal(runs('  - run: cargo nextest run'), '.github/workflows/ci.yml');
+	assert.equal(runs('  - uses: actions/my-tests@v1'), '.github/workflows/ci.yml');
+	assert.equal(runs('  - name: test\n    run: npm run build'), undefined);
+	assert.equal(runs('  - run: npm run build # retest'), undefined);
+});
+
+test('ci: a workflow line repeating run: is read quickly', () => {
+	const started = performance.now();
+	const workflows = [['.github/workflows/ci.yml', `on: pull_request\n${'run:'.repeat(50_000)}${'uses:'.repeat(50_000)}`]];
+	assert.equal(rules.ciConfig([], workflows), undefined);
+	assert.ok(performance.now() - started < 1000);
+});

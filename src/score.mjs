@@ -130,10 +130,18 @@ export function formatText(r) {
 	return lines.join('\n');
 }
 
+/** Text as a Markdown code span in a table cell: fenced by more backticks than it holds in a row, with pipes escaped and on one line. */
+function codeSpan(text) {
+	const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+	const fence = '`'.repeat(longest + 1);
+	const pad = longest ? ' ' : '';
+	return `${fence}${pad}${text.replace(/[\r\n]+/g, ' ').replace(/\|/g, '\\|')}${pad}${fence}`;
+}
+
 /** Formats a result as a Markdown table, for job summaries and comments. */
 export function formatMarkdown(r) {
 	const rows = Object.entries(r.checks).map(
-		([key, c]) => `| ${c.pass ? '✅' : '❌'} | ${CHECKS[key]} | ${c.evidence ? `\`${c.evidence.replace(/\|/g, '\\|')}\`` : ''} |`,
+		([key, c]) => `| ${c.pass ? '✅' : '❌'} | ${CHECKS[key]} | ${c.evidence ? codeSpan(c.evidence) : ''} |`,
 	);
 	return [
 		`### AI Readiness Score for ${r.repo}: ${r.score}/${r.total}`,
