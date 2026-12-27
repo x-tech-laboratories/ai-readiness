@@ -1,7 +1,7 @@
 name: CI
 
-# The merge queue checks each change once, on the commit that lands. On a pull request the jobs are skipped, which the
-# ruleset takes as passed, so it can enter the queue; a push to main starts nothing.
+# The merge queue checks each change once, on the commit that lands. On a pull request those jobs are skipped, which the
+# ruleset takes as passed, and enter-queue sends it to the queue; a push to main starts nothing.
 on:
   merge_group:
   pull_request:
@@ -33,3 +33,13 @@ jobs:
         with:
           min-score: 6
       - run: echo "Scored ${{ steps.readiness.outputs.score }}/4"
+
+  # A set of checks that are all skipped does not wake auto-merge, so one that passes follows them on a pull request, and
+  # the pull request enters the merge queue by itself.
+  enter-queue:
+    needs: test
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-slim
+    permissions: {}
+    steps:
+      - run: echo "Checked in the merge queue."
